@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import UpiSelector from '../components/UpiSelector';
 
 const Ledger = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -819,12 +820,13 @@ const Ledger = () => {
                                   <input type="date" value={newPayments[entry.orderId]?.date || new Date().toISOString().split('T')[0]} onChange={e => handlePaymentChange(entry.orderId, 'date', e.target.value)} style={styles.inputSmall} />
                                   
                                   {newPayments[entry.orderId]?.method === 'UPI' && (
-                                    <select value={newPayments[entry.orderId]?.upiNumber || ''} onChange={e => handlePaymentChange(entry.orderId, 'upiNumber', e.target.value)} style={styles.inputSmall}>
-                                      <option value="">Select UPI Number</option>
-                                      <option value="9985330008@Chary">9985330008@Chary</option>
-                                      <option value="9985330004@Swathi">9985330004@Swathi</option>
-                                      <option value="924642893@VenkatGupta">924642893@VenkatGupta</option>
-                                    </select>
+                                    <UpiSelector
+                                      value={newPayments[entry.orderId]?.upiNumber || ''}
+                                      onChange={(val) => handlePaymentChange(entry.orderId, 'upiNumber', val)}
+                                      placeholder="Select UPI Number"
+                                      selectStyle={styles.inputSmall}
+                                      compact
+                                    />
                                   )}
                                   
                                   {newPayments[entry.orderId]?.method === 'Cheque' && (

@@ -4,6 +4,7 @@ import axios from 'axios';
 import * as XLSX from 'xlsx';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import UpiSelector from '../components/UpiSelector';
 
 // Main ViewOrders component function
 function ViewOrders() {
@@ -4185,11 +4186,12 @@ function ViewOrders() {
                 {paymentData.method === 'UPI' && (
                   <div style={{ marginBottom: '15px' }}>
                     <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>UPI ID *</label>
-                    <select
+                    <UpiSelector
                       name="reference"
                       value={paymentData.reference}
-                      onChange={handlePaymentChange}
-                      style={{
+                      onChange={(val) => setPaymentData(prev => ({ ...prev, reference: val }))}
+                      placeholder="-- Select UPI ID --"
+                      selectStyle={{
                         width: '100%',
                         padding: '8px',
                         border: '1px solid #ddd',
@@ -4197,15 +4199,9 @@ function ViewOrders() {
                         fontSize: '14px'
                       }}
                       required
-                    >
-                      <option value="">-- Select UPI ID --</option>
-                      <option value="9985330008@Chary">9985330008@Chary</option>
-                      <option value="9985330004@Swathi">9985330004@Swathi</option>
-                      <option value="globalmarketingsolutions@idbi">globalmarketingsolutions@idbi</option>
-                      <option value="9985403636@Vinay">9985403636@Vinay</option>
-                    </select>
+                    />
                     <div style={{ fontSize: '11px', color: '#666', marginTop: '5px' }}>
-                      📱 Select UPI ID for payment collection
+                      📱 Select UPI ID or add a custom mobile number / UPI ID
                     </div>
                   </div>
                 )}

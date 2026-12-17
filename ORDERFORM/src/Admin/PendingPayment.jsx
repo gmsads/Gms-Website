@@ -6,6 +6,7 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { saveAs } from 'file-saver';
 import { Document, Packer, Paragraph, Table, TableCell, TableRow, WidthType, AlignmentType, TextRun } from 'docx';
 import jsPDF from 'jspdf';
+import UpiSelector from '../components/UpiSelector';
 
 function PendingPayment({ executiveFilter = null }) {
   const [orders, setOrders] = useState([]);
@@ -515,7 +516,10 @@ function PendingPayment({ executiveFilter = null }) {
 
     setPaymentLoading(true);
     try {
-      await axios.post(`/api/orders/${currentOrder._id}/record-payment`, paymentData);
+      const payload = paymentData.method === 'UPI'
+        ? { ...paymentData, upiNumber: paymentData.reference }
+        : paymentData;
+      await axios.post(`/api/orders/${currentOrder._id}/record-payment`, payload);
 
       const remainingBalance = parseFloat((currentOrder.balance - paymentAmount).toFixed(2));
 
@@ -2219,11 +2223,24 @@ function PendingPayment({ executiveFilter = null }) {
                 </select>
               </div>
 
-              {['Cheque', 'Bank Transfer', 'UPI'].includes(paymentData.method) && (
+              {paymentData.method === 'UPI' && (
+                <div style={styles.paymentFormGroup}>
+                  <label style={styles.paymentFormLabel}>UPI ID / Mobile Number *</label>
+                  <UpiSelector
+                    name="reference"
+                    value={paymentData.reference}
+                    onChange={(val) => setPaymentData(prev => ({ ...prev, reference: val }))}
+                    placeholder="-- Select UPI ID --"
+                    selectStyle={styles.paymentFormInput}
+                    required
+                  />
+                </div>
+              )}
+
+              {['Cheque', 'Bank Transfer'].includes(paymentData.method) && (
                 <div style={styles.paymentFormGroup}>
                   <label style={styles.paymentFormLabel}>
-                    {paymentData.method === 'Cheque' ? 'Cheque Number' :
-                     paymentData.method === 'UPI' ? 'UPI Reference' : 'Transaction ID'} *
+                    {paymentData.method === 'Cheque' ? 'Cheque Number' : 'Transaction ID'} *
                   </label>
                   <input
                     type="text"

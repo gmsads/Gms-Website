@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../Executive/order.css';
+import UpiSelector from '../components/UpiSelector';
 
 function CreateOrder() {
   // Form states
@@ -499,17 +500,11 @@ function CreateOrder() {
           {paymentMethod === 'UPI' && (
             <div>
               <label>UPI ID:
-                <select
+                <UpiSelector
                   value={selectedUpi}
-                  onChange={(e) => setSelectedUpi(e.target.value)}
-                >
-                  <option value="">Select</option>
-                  {upiOptions.map((upi) => (
-                    <option key={upi} value={upi}>
-                      {upi}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedUpi(val)}
+                  placeholder="Select"
+                />
               </label>
             </div>
           )}

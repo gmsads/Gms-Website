@@ -3,6 +3,7 @@ import axios from "axios";
 import { useLocation } from "react-router-dom";
 import Invoice from "./Invoice";
 import Select from 'react-select';
+import UpiSelector from "../components/UpiSelector";
 
 function OrderForm({
   orderNumber,
@@ -2400,16 +2401,12 @@ const submitAdvanceApprovalRequest = async () => {
             <div className="upi-section" style={{ marginTop: "10px" }}>
               <label>
                 UPI ID:
-                <select
+                <UpiSelector
                   value={selectedUpi}
-                  onChange={(e) => setSelectedUpi(e.target.value)}
-                  style={{ marginLeft: "10px" }}
-                >
-                  <option value="">Select UPI</option>
-                  {upiOptions.map((upi) => (
-                    <option key={upi} value={upi}>{upi}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedUpi(val)}
+                  placeholder="Select UPI"
+                  selectStyle={{ marginLeft: "10px" }}
+                />
               </label>
             </div>
           )}
