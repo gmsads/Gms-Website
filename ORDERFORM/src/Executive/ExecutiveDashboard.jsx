@@ -840,12 +840,15 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
       
       orders.forEach(order => {
         const clientType = order.clientType || 'Retail';
-        let orderTotal = 0;
+        let rowTotal = 0;
         if (order.rows && Array.isArray(order.rows)) {
-          orderTotal = order.rows.reduce((sum, row) => {
+          rowTotal = order.rows.reduce((sum, row) => {
             return sum + (parseFloat(row.total) || 0);
           }, 0);
         }
+        const orderTotal = (order.discountedTotal !== undefined && order.discountedTotal !== null && order.discountedTotal !== '')
+          ? parseFloat(order.discountedTotal)
+          : rowTotal;
         
         if (distribution.hasOwnProperty(clientType)) {
           distribution[clientType].count++;

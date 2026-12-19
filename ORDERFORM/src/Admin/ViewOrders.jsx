@@ -832,7 +832,7 @@ function ViewOrders() {
     params.delete('endDate');
     params.delete('requirement');
 
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
   };
 
   // ===== 9. FILTER ORDERS FUNCTION =====
@@ -1431,7 +1431,7 @@ function ViewOrders() {
     params.delete('endDate');
     params.delete('requirement');
 
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
 
     setShowLeadSourceFilter(false);
 
@@ -1474,7 +1474,7 @@ function ViewOrders() {
     params.delete('requirement');
 
     console.log('🔄 Navigating to URL:', `/admin-dashboard/view-orders?${params.toString()}`);
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
 
     const { role, name } = getUserInfo();
     const clientType = params.get('clientType');
@@ -1519,7 +1519,7 @@ function ViewOrders() {
     params.delete('requirement');
 
     console.log('🔄 Navigating to URL:', `/admin-dashboard/view-orders?${params.toString()}`);
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
 
     const { role, name } = getUserInfo();
     const clientType = params.get('clientType');
@@ -1553,20 +1553,20 @@ function ViewOrders() {
     setEndDate('');
     setUseDateRange(false);
 
-    navigate('/admin-dashboard/view-orders');
+    navigate(location.pathname);
   };
 
   const clearClientTypeFilter = () => {
     const params = new URLSearchParams(location.search);
     params.delete('clientType');
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
     setClientTypeFilter(null);
   };
 
   const clearMonthFilter = () => {
     const params = new URLSearchParams(location.search);
     params.delete('month');
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
     setMonthFilter(null);
     setCurrentViewMonth(null);
     setMonthFilterInfo({ monthCount: 0, monthName: '', weekCount: 0 });
@@ -1577,7 +1577,7 @@ function ViewOrders() {
     params.delete('executive');
     params.delete('executiveType');
     params.delete('executiveName');
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
     setAppliedExecutiveFilters({
       executive: '',
       executiveType: '',
@@ -1588,7 +1588,7 @@ function ViewOrders() {
   const clearLeadSourceFilter = () => {
     const params = new URLSearchParams(location.search);
     params.delete('leadSource');
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
     setLeadSourceFilter(null);
     setShowLeadSourceFilter(false);
 
@@ -1606,7 +1606,7 @@ function ViewOrders() {
     setRequirementFilter(null);
     const params = new URLSearchParams(location.search);
     params.delete('requirement');
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
   };
 
   const clearDateRange = () => {
@@ -1616,7 +1616,7 @@ function ViewOrders() {
     const params = new URLSearchParams(location.search);
     params.delete('startDate');
     params.delete('endDate');
-    navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+    navigate(`${location.pathname}?${params.toString()}`);
 
     const { role, name } = getUserInfo();
     const month = params.get('month');
@@ -2505,7 +2505,7 @@ function ViewOrders() {
                 params.delete('month');
                 params.delete('year');
                 params.delete('requirement');
-                navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+                navigate(`${location.pathname}?${params.toString()}`);
 
                 const { role, name } = getUserInfo();
                 fetchOrders(role, name, null, 'all', null, null, null, null, true, e.target.value, endDate);
@@ -2543,7 +2543,7 @@ function ViewOrders() {
                 params.delete('month');
                 params.delete('year');
                 params.delete('requirement');
-                navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+                navigate(`${location.pathname}?${params.toString()}`);
 
                 const { role, name } = getUserInfo();
                 fetchOrders(role, name, null, 'all', null, null, null, null, true, startDate, e.target.value);
@@ -2670,7 +2670,7 @@ function ViewOrders() {
                 params.delete('endDate');
                 params.delete('requirement');
 
-                navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+                navigate(`${location.pathname}?${params.toString()}`);
 
                 const { role, name } = getUserInfo();
                 fetchOrders(role, name, newMonth, yearFilter, null, null, null, null);
@@ -2795,7 +2795,7 @@ function ViewOrders() {
               onClick={() => {
                 const params = new URLSearchParams(location.search);
                 params.delete('requirement');
-                navigate(`/admin-dashboard/view-orders?${params.toString()}`);
+                navigate(`${location.pathname}?${params.toString()}`);
                 setRequirementFilter(null);
                 setSearchTerm('');
               }}
