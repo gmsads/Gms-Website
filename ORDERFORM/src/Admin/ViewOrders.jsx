@@ -751,6 +751,19 @@ function ViewOrders() {
             <div class="signature-label">Authorized Signature</div>
           </div>
         </div>
+
+        <div class="signature-section">
+          <div class="signature-block">
+            <div class="signature-image"></div>
+            <div class="signature-line"></div>
+            <div class="signature-label">Accountant Verification</div>
+          </div>
+          <div class="signature-block">
+            <div class="signature-image"></div>
+            <div class="signature-line"></div>
+            <div class="signature-label">Order Verification</div>
+          </div>
+        </div>
         
         <div class="print-footer">
           Generated on: ${new Date().toLocaleDateString()}
