@@ -908,8 +908,9 @@ router.get("/executive/:name", async (req, res) => {
 
     console.log({ month, year });
 
+    const escapedName = (req.params.name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const orders = await Order.find({
-      executive: req.params.name,
+      executive: { $regex: new RegExp(`^\\s*${escapedName}\\s*$`, 'i') },
       $and: [
         { orderDate: { $gte: dayjs(date).startOf("month").toDate() } },
         { orderDate: { $lte: dayjs(date).endOf("month").toDate() } },
@@ -2148,16 +2149,28 @@ router.post("/advance-approval-requests", async (req, res) => {
       orderData
     } = req.body;
 
+    const execVal = (executive || '').toString().trim();
+    const businessVal = (business || '').toString().trim();
+    const contactPersonVal = (contactPerson || '').toString().trim();
+    const contactNumberVal = (contactNumber || '').toString().trim();
+    const reasonVal = (reason || '').toString().trim();
+
+    if (!execVal || !businessVal || !contactPersonVal || !contactNumberVal || !reasonVal) {
+      return res.status(400).json({
+        error: "Missing required fields (executive, business, contactPerson, contactNumber, or reason)"
+      });
+    }
+
     const newRequest = new AdvanceApprovalRequest({
-      executive,
-      business,
-      contactPerson,
-      contactNumber,
-      totalAmount,
-      advanceAmount,
-      advancePercentage,
-      reason,
-      orderData,
+      executive: execVal,
+      business: businessVal,
+      contactPerson: contactPersonVal,
+      contactNumber: contactNumberVal,
+      totalAmount: Number(totalAmount) || 0,
+      advanceAmount: Number(advanceAmount) || 0,
+      advancePercentage: Number(advancePercentage) || 0,
+      reason: reasonVal,
+      orderData: orderData || {},
       status: 'pending',
       requestedAt: new Date()
     });
@@ -2239,8 +2252,9 @@ router.get("/advance-approval-requests/check/:executive", async (req, res) => {
     const { executive } = req.params;
     const { business, contactPerson } = req.query;
 
+    const escapedExec = (executive || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const approvedRequest = await AdvanceApprovalRequest.findOne({
-      executive,
+      executive: { $regex: new RegExp(`^\\s*${escapedExec}\\s*$`, 'i') },
       business,
       contactPerson,
       status: 'approved'

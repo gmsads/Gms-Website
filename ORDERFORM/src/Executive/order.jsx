@@ -590,7 +590,7 @@ function Admin() {
             
             const clientType = (order.clientType || '').toLowerCase().trim();
             
-            if (clientType === 'retail' || clientType === 'new') {
+            if (clientType === 'retail' || clientType === 'retail-renewal' || clientType === 'new') {
               if (order.rows) {
                 order.rows.forEach((row) => {
                   totalAchieved += parseFloat(row.total || 0);
@@ -603,7 +603,7 @@ function Admin() {
           
           const clientType = (data.clientType || '').toLowerCase().trim();
           
-          if (clientType === 'retail' || clientType === 'new') {
+          if (clientType === 'retail' || clientType === 'retail-renewal' || clientType === 'new') {
             if (data.rows) {
               data.rows.forEach((row) => {
                 totalAchieved += parseFloat(row.total || 0);

@@ -549,6 +549,20 @@ const submitAdvanceApprovalRequest = async () => {
     return;
   }
 
+  const execName = (selectedExecutive || localStorage.getItem("userName") || localStorage.getItem("name") || "").trim();
+  const businessName = (business || "").trim();
+  const contactName = (contactPerson || "").trim();
+  const phoneVal = (contactNumber || "").trim();
+
+  if (!execName) {
+    alert("Executive name is missing. Please select an executive or log in again.");
+    return;
+  }
+  if (!businessName || !contactName || !phoneVal) {
+    alert("Please fill Business Name, Contact Person, and Contact Number before requesting advance approval.");
+    return;
+  }
+
   setIsSubmittingApproval(true);
   try {
     const advanceNum = parseFloat(advance) || 0;
@@ -556,14 +570,14 @@ const submitAdvanceApprovalRequest = async () => {
     const advancePercentage = totalNum > 0 ? (advanceNum / totalNum) * 100 : 0;
 
     const requestData = {
-      executive: selectedExecutive,
-      business,
-      contactPerson,
-      contactNumber,
+      executive: execName,
+      business: businessName,
+      contactPerson: contactName,
+      contactNumber: phoneVal,
       totalAmount: totalNum,
       advanceAmount: advanceNum,
-      advancePercentage: advancePercentage.toFixed(1),
-      reason: approvalReason,
+      advancePercentage: parseFloat(advancePercentage.toFixed(1)) || 0,
+      reason: approvalReason.trim(),
       orderData: {
         clientLocation,
         orderDate,
