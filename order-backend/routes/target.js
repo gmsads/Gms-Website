@@ -16,7 +16,17 @@ router.get('/', async (req, res) => {
 router.get('/:executiveName/:year/:month', async (req, res) => {
   const { executiveName, year, month } = req.params;
   try {
-    const target = await Target.findOne({ executiveName, year, month });
+    const escaped = (executiveName || '').toString().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const execRegex = new RegExp(`^\\s*${escaped}\\s*$`, 'i');
+    const monthNum = parseInt(month, 10);
+    const monthCandidates = isNaN(monthNum)
+      ? [String(month)]
+      : Array.from(new Set([String(month), String(monthNum), String(monthNum).padStart(2, '0')]));
+    const target = await Target.findOne({
+      executiveName: execRegex,
+      year: String(year),
+      month: { $in: monthCandidates }
+    });
     res.json(target);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch target' });

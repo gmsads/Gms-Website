@@ -578,38 +578,34 @@ function Admin() {
     const fetchTargetData = async () => {
       try {
         setLoading(true);
-        const response = await axios.get(`/api/executive/${selectedExecutive}`);
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1;
+
+        const [response, assignedTargetRes] = await Promise.all([
+          axios.get(`/api/executive/${selectedExecutive}`),
+          axios.get(`/api/targets/${encodeURIComponent(selectedExecutive.trim())}/${currentYear}/${currentMonth}`).catch(() => ({ data: null }))
+        ]);
         const data = response.data;
 
-        let totalTarget = 0;
+        let totalTarget = parseFloat(assignedTargetRes?.data?.targetAmount) || 0;
         let totalAchieved = 0;
+
+        const getOrderAmount = (order) => {
+          const rowTotal = (order.rows || []).reduce((sum, row) => sum + (parseFloat(row.total) || 0), 0);
+          return (order.discountedTotal !== undefined && order.discountedTotal !== null && order.discountedTotal !== '')
+            ? parseFloat(order.discountedTotal)
+            : rowTotal;
+        };
 
         if (Array.isArray(data)) {
           data.forEach((order) => {
-            if (order.target) totalTarget = parseFloat(order.target) || 0;
-            
-            const clientType = (order.clientType || '').toLowerCase().trim();
-            
-            if (clientType === 'retail' || clientType === 'retail-renewal' || clientType === 'new') {
-              if (order.rows) {
-                order.rows.forEach((row) => {
-                  totalAchieved += parseFloat(row.total || 0);
-                });
-              }
-            }
+            if (!totalTarget && order.target) totalTarget = parseFloat(order.target) || 0;
+            totalAchieved += getOrderAmount(order);
           });
         } else if (data && typeof data === "object") {
-          if (data.target) totalTarget = parseFloat(data.target) || 0;
-          
-          const clientType = (data.clientType || '').toLowerCase().trim();
-          
-          if (clientType === 'retail' || clientType === 'retail-renewal' || clientType === 'new') {
-            if (data.rows) {
-              data.rows.forEach((row) => {
-                totalAchieved += parseFloat(row.total || 0);
-              });
-            }
-          }
+          if (!totalTarget && data.target) totalTarget = parseFloat(data.target) || 0;
+          totalAchieved += getOrderAmount(data);
         }
 
         setTargetData({

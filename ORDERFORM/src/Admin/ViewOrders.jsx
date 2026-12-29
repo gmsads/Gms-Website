@@ -1075,7 +1075,7 @@ function ViewOrders() {
       if (clientType && clientType !== 'undefined' && clientType !== 'null') {
         queryParams.append('clientType', clientType);
       }
-      if (executive && executive !== 'undefined' && executive !== 'null') {
+      if (!queryParams.has('executive') && executive && executive !== 'undefined' && executive !== 'null') {
         queryParams.append('executive', executive);
       }
       if (leadSource && leadSource !== 'undefined' && leadSource !== 'null') {
@@ -1324,7 +1324,8 @@ function ViewOrders() {
     }
 
     if (appliedExecutiveFilters.executiveName) {
-      filtered = filtered.filter(order => order.executive === appliedExecutiveFilters.executiveName);
+      const targetExec = appliedExecutiveFilters.executiveName.trim().toLowerCase();
+      filtered = filtered.filter(order => (order.executive || '').trim().toLowerCase() === targetExec);
       console.log('👤 Filtering by executive name:', appliedExecutiveFilters.executiveName, 'Found orders:', filtered.length);
     }
 

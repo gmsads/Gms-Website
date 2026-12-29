@@ -633,41 +633,43 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
     const month = selectedDate.getMonth() + 1;
     const year = selectedDate.getFullYear();
 
-    const res = await axios.get(`/api/executive/${executiveName}`, {
-      params: { month, year }
-    });
+    const [res, assignedTargetRes] = await Promise.all([
+      axios.get(`/api/executive/${executiveName}`, {
+        params: { month, year }
+      }),
+      axios.get(`/api/targets/${encodeURIComponent((executiveName || '').trim())}/${year}/${month}`).catch(() => ({ data: null }))
+    ]);
     const orders = res.data;
 
     let totalAchieved = 0;
-    let executiveTarget = 100;
+    const assignedTargetAmount = parseFloat(assignedTargetRes?.data?.targetAmount) || 0;
+    let executiveTarget = assignedTargetAmount > 0 ? assignedTargetAmount : 100;
     let completed = 0;
     let pending = 0;
     let retailTotal = 0; // For debugging
 
     orders.forEach(order => {
-      if (order.target) executiveTarget = parseFloat(order.target) || 100;
+      if (!assignedTargetAmount && order.target) executiveTarget = parseFloat(order.target) || 100;
       
       const clientType = (order.clientType || '').toString().toLowerCase().trim();
       
-      let orderTotal = 0;
+      let rowTotalSum = 0;
       order.rows?.forEach(row => {
         const rowTotal = parseFloat(row.total || 0);
-        orderTotal += rowTotal;
+        rowTotalSum += rowTotal;
         
         const deliveryDate = row.deliveryDate ? parseISO(row.deliveryDate) : null;
         const isExpired = deliveryDate && isBefore(deliveryDate, new Date());
         if (row.isCompleted || isExpired) completed++;
         else pending++;
       });
+      const orderTotal = (order.discountedTotal !== undefined && order.discountedTotal !== null && order.discountedTotal !== '')
+        ? parseFloat(order.discountedTotal)
+        : rowTotalSum;
       
-      // ============================================
-      // FIXED: Count Retail and Retail-Renewal for Target
-      // ============================================
-      // Target should count: Retail, Retail-Renewal, New
-      if (clientType === 'retail' || clientType === 'retail-renewal' || clientType === 'new') {
-        totalAchieved += orderTotal;
-        retailTotal += orderTotal; // For debugging
-      }
+      // Count all client types (Walk-In, New, Retail, Retail-Renewal, Agent, etc.) for Target Achieved
+      totalAchieved += orderTotal;
+      retailTotal += orderTotal; // For debugging
     });
 
     console.log(`📊 Target Achievement - Retail: ${retailTotal}, Total Achieved: ${totalAchieved}`);
@@ -830,16 +832,24 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
       const orders = res.data;
       const distribution = {
         'Retail': { count: 0, amount: 0 },
+        'Retail-Renewal': { count: 0, amount: 0 },
         'Agent': { count: 0, amount: 0 },
         'Renewal': { count: 0, amount: 0 },
-        'Renewal-Agent': { count: 0, amount: 0 }
+        'Renewal-Agent': { count: 0, amount: 0 },
+        'Corporate': { count: 0, amount: 0 },
+        'Corporate-Renewal': { count: 0, amount: 0 },
+        'Walk-In': { count: 0, amount: 0 },
+        'New': { count: 0, amount: 0 }
       };
       
       let totalClientsCount = 0;
       let totalAmountSum = 0;
       
       orders.forEach(order => {
-        const clientType = order.clientType || 'Retail';
+        const rawClientType = (order.clientType || 'Retail').toString().trim();
+        const matchedKey = Object.keys(distribution).find(
+          key => key.toLowerCase() === rawClientType.toLowerCase()
+        );
         let rowTotal = 0;
         if (order.rows && Array.isArray(order.rows)) {
           rowTotal = order.rows.reduce((sum, row) => {
@@ -850,9 +860,9 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
           ? parseFloat(order.discountedTotal)
           : rowTotal;
         
-        if (distribution.hasOwnProperty(clientType)) {
-          distribution[clientType].count++;
-          distribution[clientType].amount += orderTotal;
+        if (matchedKey) {
+          distribution[matchedKey].count++;
+          distribution[matchedKey].amount += orderTotal;
         } else {
           distribution['Retail'].count++;
           distribution['Retail'].amount += orderTotal;

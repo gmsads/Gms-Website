@@ -19,6 +19,20 @@ const safeSum = (array, field) => {
   }, 0);
 };
 
+const buildExecNameRegex = (name) => {
+  const escaped = (name || '').toString().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^\\s*${escaped}\\s*$`, 'i');
+};
+
+const getOrderAmount = (order) => {
+  const rowTotal = (order.rows || []).reduce((rowSum, row) => {
+    return rowSum + (Number(row.total) || 0);
+  }, 0);
+  return (order.discountedTotal !== undefined && order.discountedTotal !== null && order.discountedTotal !== '')
+    ? (Number(order.discountedTotal) || 0)
+    : rowTotal;
+};
+
 // ========================================
 // GET overall monthly performance for all executives WITH FILTERS
 // ========================================
@@ -58,22 +72,24 @@ router.get('/overall', async (req, res) => {
     // Get performance data for each executive
     for (const executive of allExecutives) {
       try {
+        const execRegex = buildExecNameRegex(executive.name);
         // Fetch data for the selected month/year
         const [prospects, reports, orders, targets] = await Promise.all([
           ProspectiveClient.find({
-            ExcutiveName: executive.name,
+            ExcutiveName: execRegex,
             createdAt: { $gte: startDate, $lte: endDate }
           }),
           Report.find({
-            executiveName: executive.name,
+            executiveName: execRegex,
             date: { $gte: startDate, $lte: endDate }
           }).lean(),
           Order.find({
-            executive: executive.name,
+            isTrashed: { $ne: true },
+            executive: execRegex,
             orderDate: { $gte: startDate, $lte: endDate }
           }),
           Target.find({
-            executiveName: executive.name,
+            executiveName: execRegex,
             year: targetYear.toString(),
             month: targetMonth.toString()
           })
@@ -82,9 +98,7 @@ router.get('/overall', async (req, res) => {
         // Calculate totals
         const totalTarget = safeSum(targets, 'targetAmount');
         const totalAchieved = orders.reduce((sum, order) => {
-          return sum + (order.rows || []).reduce((rowSum, row) => {
-            return rowSum + (Number(row.total) || 0);
-          }, 0);
+          return sum + getOrderAmount(order);
         }, 0);
 
         const totalOrders = orders.length;
@@ -222,9 +236,11 @@ router.get('/', async (req, res) => {
     }
     end.setHours(23, 59, 59, 999);
 
+    const execRegex = buildExecNameRegex(executiveName);
     // Fetch orders for this executive
     const orders = await Order.find({
-      executive: executiveName,
+      isTrashed: { $ne: true },
+      executive: execRegex,
       orderDate: { $gte: start, $lte: end }
     });
 
@@ -249,7 +265,7 @@ router.get('/', async (req, res) => {
 
     // Fetch targets for this executive
     const targets = await Target.find({
-      executiveName: executiveName
+      executiveName: execRegex
     });
 
     // Group data by month
@@ -261,10 +277,8 @@ router.get('/', async (req, res) => {
       const key = getMonthYearKey(orderDate);
       const clientType = getClientTypeCategory(order.clientType);
       
-      // Calculate order total
-      const orderTotal = (order.rows || []).reduce((sum, row) => {
-        return sum + (Number(row.total) || 0);
-      }, 0);
+      // Calculate order total (synced with ViewOrders & ExecutiveDashboard)
+      const orderTotal = getOrderAmount(order);
       
       if (!monthlyData[key]) {
         const month = orderDate.getMonth() + 1;
@@ -288,8 +302,9 @@ router.get('/', async (req, res) => {
         };
       }
       
-      // Add to total amount
+      // Add to total amount and achieved (all client types)
       monthlyData[key].totalAmount += orderTotal;
+      monthlyData[key].achieved += orderTotal;
       monthlyData[key].orders += 1;
       
       // Get advance amount
@@ -299,7 +314,6 @@ router.get('/', async (req, res) => {
       if (clientType === 'retail') {
         monthlyData[key].newRetailCount += 1;
         monthlyData[key].newRetailAmount += orderTotal;
-        monthlyData[key].achieved += orderTotal;
         monthlyData[key].advance += advanceAmount;
       } else if (clientType === 'agent') {
         monthlyData[key].agentCount += 1;
@@ -344,7 +358,7 @@ router.get('/', async (req, res) => {
 
     // Fetch prospects for this executive
     const prospects = await ProspectiveClient.find({
-      ExcutiveName: executiveName,
+      ExcutiveName: execRegex,
       createdAt: { $gte: start, $lte: end }
     });
 
@@ -529,20 +543,19 @@ router.get('/overall/all-time', async (req, res) => {
     // Get performance data for each executive for all time
     for (const executive of allExecutives) {
       try {
+        const execRegex = buildExecNameRegex(executive.name);
         // Fetch ALL data for this executive
         const [prospects, reports, orders, targets] = await Promise.all([
-          ProspectiveClient.find({ ExcutiveName: executive.name }),
-          Report.find({ executiveName: executive.name }).lean(),
-          Order.find({ executive: executive.name }),
-          Target.find({ executiveName: executive.name })
+          ProspectiveClient.find({ ExcutiveName: execRegex }),
+          Report.find({ executiveName: execRegex }).lean(),
+          Order.find({ isTrashed: { $ne: true }, executive: execRegex }),
+          Target.find({ executiveName: execRegex })
         ]);
 
         // Calculate totals
         const totalTarget = safeSum(targets, 'targetAmount');
         const totalAchieved = orders.reduce((sum, order) => {
-          return sum + (order.rows || []).reduce((rowSum, row) => {
-            return rowSum + (Number(row.total) || 0);
-          }, 0);
+          return sum + getOrderAmount(order);
         }, 0);
 
         const totalOrders = orders.length;

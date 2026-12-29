@@ -635,19 +635,24 @@ router.get("/orders", async (req, res) => {
 
     // Filter by executive
     if (req.query.executive && req.query.executive !== 'undefined' && req.query.executive !== 'null') {
-      const execName = req.query.executive;
-      if (req.query.role === 'Service Executive' || req.query.role === 'Service Manager' || req.query.isService === 'true') {
-        const escaped = execName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`^${escaped}$`, 'i');
-        query.$or = [
-          { executive: regex },
-          { createdBy: regex },
-          { 'rows.assignedExecutive': regex }
-        ];
-        console.log('👤 Service Executive filter (own orders):', execName);
-      } else {
-        query.executive = execName;
-        console.log('👤 Executive filter:', execName);
+      const rawExec = Array.isArray(req.query.executive)
+        ? (req.query.executive.find(v => v && v !== 'undefined' && v !== 'null' && !/^[a-f\d]{24}$/i.test(String(v).trim())) || req.query.executive[0])
+        : req.query.executive;
+      const execName = String(rawExec || '').trim();
+      if (execName) {
+        const escaped = execName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`^\\s*${escaped}\\s*$`, 'i');
+        if (req.query.role === 'Service Executive' || req.query.role === 'Service Manager' || req.query.isService === 'true') {
+          query.$or = [
+            { executive: regex },
+            { createdBy: regex },
+            { 'rows.assignedExecutive': regex }
+          ];
+          console.log('👤 Service Executive filter (own orders):', execName);
+        } else {
+          query.executive = regex;
+          console.log('👤 Executive filter:', execName);
+        }
       }
     }
 
@@ -902,19 +907,24 @@ router.get("/executive/:name", async (req, res) => {
   try {
     const { month, year } = req.query;
 
-    const date = new Date();
-    if (month) date.setMonth(parseInt(month) - 1);
-    if (year) date.setFullYear(parseInt(year));
+    const now = new Date();
+    const yearNum = year ? parseInt(year, 10) : now.getFullYear();
+    const monthNum = month ? parseInt(month, 10) - 1 : now.getMonth();
+    const startDate = new Date(yearNum, monthNum, 1);
+    startDate.setHours(0, 0, 0, 0);
+    const endDate = new Date(yearNum, monthNum + 1, 1);
+    endDate.setHours(0, 0, 0, 0);
 
     console.log({ month, year });
 
     const escapedName = (req.params.name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const orders = await Order.find({
+      isTrashed: { $ne: true },
       executive: { $regex: new RegExp(`^\\s*${escapedName}\\s*$`, 'i') },
-      $and: [
-        { orderDate: { $gte: dayjs(date).startOf("month").toDate() } },
-        { orderDate: { $lte: dayjs(date).endOf("month").toDate() } },
-      ],
+      orderDate: {
+        $gte: startDate,
+        $lt: endDate,
+      },
     });
     res.json(orders);
   } catch (err) {
