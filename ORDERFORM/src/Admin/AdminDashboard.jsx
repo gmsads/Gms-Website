@@ -757,7 +757,7 @@ function AdminDashboard() {
             params.append('month', selectedMonth + 1);
           }
         }
-        const [chartRes, prospectRes] = await Promise.all([
+        const [chartRes, prospectRes, allOrdersRes] = await Promise.all([
           axios.get(`/api/dashboard/chart-data?${params.toString()}`).catch(err => {
             console.error('Chart data error:', err);
             return { data: null };
@@ -765,10 +765,91 @@ function AdminDashboard() {
           axios.get(`/api/prospective-clients/stats?${params.toString()}`).catch(err => {
             console.error('Prospective data error:', err);
             return { data: null };
+          }),
+          axios.get('/api/orders').catch(err => {
+            console.error('Orders fetch error for service status:', err);
+            return { data: null };
           })
         ]);
         if (chartRes && chartRes.data) {
-          setChartData(chartRes.data);
+          let mergedChartData = chartRes.data;
+          if (Array.isArray(allOrdersRes?.data)) {
+            const parseServiceDate = (dateVal) => {
+              if (!dateVal) return null;
+              if (typeof dateVal === 'string') {
+                if (dateVal.includes('-')) {
+                  const parts = dateVal.split('-');
+                  if (parts.length === 3 && parts[0].length === 2 && parts[1].length === 2 && parts[2].length === 4) {
+                    return new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+                  }
+                }
+                return new Date(dateVal);
+              }
+              return dateVal instanceof Date ? dateVal : new Date(dateVal);
+            };
+
+            const computedServiceStatus = {
+              pending: 0,
+              assigned: 0,
+              updated: 0,
+              completed: 0,
+              designPending: 0,
+              printing: 0,
+              installationPending: 0,
+              onboarding: 0
+            };
+            const computedPendingServices = [0, 0];
+
+            const rangeStart = useDateRange && startDate ? new Date(startDate) : null;
+            if (rangeStart) rangeStart.setHours(0, 0, 0, 0);
+            const rangeEnd = useDateRange && endDate ? new Date(endDate) : null;
+            if (rangeEnd) rangeEnd.setHours(23, 59, 59, 999);
+
+            allOrdersRes.data.forEach(order => {
+              if (order.isTrashed === true || !Array.isArray(order.rows)) return;
+              order.rows.forEach(row => {
+                const dDate = parseServiceDate(row.deliveryDate) || parseServiceDate(order.orderDate);
+                if (rangeStart && rangeEnd) {
+                  if (!dDate || isNaN(dDate.getTime()) || dDate < rangeStart || dDate > rangeEnd) return;
+                } else if (selectedYear !== 'all') {
+                  if (!dDate || isNaN(dDate.getTime())) return;
+                  if (dDate.getFullYear() !== parseInt(selectedYear, 10)) return;
+                  if (selectedMonth !== null && dDate.getMonth() !== selectedMonth) return;
+                }
+
+                const remark = row.remark ? row.remark.toString() : '';
+                const isCompleted = row.isCompleted === true;
+                if (isCompleted) computedPendingServices[0]++;
+                else computedPendingServices[1]++;
+
+                const remarkLower = remark.toLowerCase().trim();
+                if (isCompleted || remarkLower === 'completed') {
+                  computedServiceStatus.completed++;
+                } else if (remarkLower.includes('assigned to')) {
+                  computedServiceStatus.assigned++;
+                } else if (remarkLower.includes('updated:')) {
+                  computedServiceStatus.updated++;
+                } else if (remarkLower === 'design pending' || remarkLower.includes('design pending')) {
+                  computedServiceStatus.designPending++;
+                } else if (remarkLower === 'printing' || remarkLower.includes('printing')) {
+                  computedServiceStatus.printing++;
+                } else if (remarkLower === 'installation pending' || remarkLower.includes('installation pending')) {
+                  computedServiceStatus.installationPending++;
+                } else if (remarkLower === 'onboarding' || remarkLower.includes('onboarding')) {
+                  computedServiceStatus.onboarding++;
+                } else {
+                  computedServiceStatus.pending++;
+                }
+              });
+            });
+
+            mergedChartData = {
+              ...chartRes.data,
+              serviceStatus: computedServiceStatus,
+              pendingServices: computedPendingServices
+            };
+          }
+          setChartData(mergedChartData);
         } else {
           setChartData(null);
         }
