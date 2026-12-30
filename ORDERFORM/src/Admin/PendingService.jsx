@@ -155,12 +155,8 @@ function PendingService() {
     try {
       const params = new URLSearchParams();
       
-      if (selectedYear && selectedYear !== 'all') {
-        params.append('year', selectedYear);
-      }
-      if (selectedCalendarMonth && selectedCalendarMonth !== 'all') {
-        params.append('month', selectedCalendarMonth);
-      }
+      // Do not filter by orderDate year/month on backend so cross-year delivery dates
+      // (e.g. Dec 2026 order with Jan 2027 deliveryDate) are included and filtered by deliveryDate below.
       if (statusFilter && statusFilter !== 'all') {
         params.append('status', statusFilter);
       }

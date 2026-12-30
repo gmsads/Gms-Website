@@ -395,43 +395,66 @@ router.get('/chart-data', async (req, res) => {
           result.clientTypes[sub].count++;
           result.clientTypes[sub].amount += orderTotal;
         }
-
-        // Service status
-        if (order.rows && Array.isArray(order.rows)) {
-          order.rows.forEach(row => {
-            const remark = row.remark ? row.remark.toString() : '';
-            const isCompleted = row.isCompleted === true;
-            
-            if (isCompleted) {
-              result.pendingServices[0]++;
-            } else {
-              result.pendingServices[1]++;
-            }
-            
-            const remarkLower = remark.toLowerCase().trim();
-            
-            if (isCompleted || remarkLower === 'completed') {
-              result.serviceStatus.completed++;
-            } else if (remarkLower.includes('assigned to')) {
-              result.serviceStatus.assigned++;
-            } else if (remarkLower.includes('updated:')) {
-              result.serviceStatus.updated++;
-            } else if (remarkLower === 'design pending' || remarkLower.includes('design pending')) {
-              result.serviceStatus.designPending++;
-            } else if (remarkLower === 'printing' || remarkLower.includes('printing')) {
-              result.serviceStatus.printing++;
-            } else if (remarkLower === 'installation pending' || remarkLower.includes('installation pending')) {
-              result.serviceStatus.installationPending++;
-            } else if (remarkLower === 'onboarding' || remarkLower.includes('onboarding')) {
-              result.serviceStatus.onboarding++;
-            } else {
-              result.serviceStatus.pending++;
-            }
-          });
-        }
       } catch (err) {
         console.error('Error processing order:', order._id, err);
       }
+    });
+
+    // Service status filtered by row deliveryDate (supports cross-year orders like Dec 2026 -> Jan 2027)
+    const parseServiceDate = (dateVal) => {
+      if (!dateVal) return null;
+      if (typeof dateVal === 'string') {
+        if (dateVal.includes('-')) {
+          const parts = dateVal.split('-');
+          if (parts.length === 3 && parts[0].length === 2 && parts[1].length === 2 && parts[2].length === 4) {
+            return new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+          }
+        }
+        return new Date(dateVal);
+      }
+      return dateVal instanceof Date ? dateVal : new Date(dateVal);
+    };
+
+    orders.forEach(order => {
+      if (order.isTrashed === true) return;
+      if (!order.rows || !Array.isArray(order.rows)) return;
+
+      order.rows.forEach(row => {
+        const dDate = parseServiceDate(row.deliveryDate) || parseServiceDate(order.orderDate);
+        if (selectedYear || (rangeStartDate && rangeEndDate)) {
+          if (!dDate || isNaN(dDate.getTime())) return;
+          if (dDate < startDateTime || dDate >= endDateTime) return;
+        }
+
+        const remark = row.remark ? row.remark.toString() : '';
+        const isCompleted = row.isCompleted === true;
+
+        if (isCompleted) {
+          result.pendingServices[0]++;
+        } else {
+          result.pendingServices[1]++;
+        }
+
+        const remarkLower = remark.toLowerCase().trim();
+
+        if (isCompleted || remarkLower === 'completed') {
+          result.serviceStatus.completed++;
+        } else if (remarkLower.includes('assigned to')) {
+          result.serviceStatus.assigned++;
+        } else if (remarkLower.includes('updated:')) {
+          result.serviceStatus.updated++;
+        } else if (remarkLower === 'design pending' || remarkLower.includes('design pending')) {
+          result.serviceStatus.designPending++;
+        } else if (remarkLower === 'printing' || remarkLower.includes('printing')) {
+          result.serviceStatus.printing++;
+        } else if (remarkLower === 'installation pending' || remarkLower.includes('installation pending')) {
+          result.serviceStatus.installationPending++;
+        } else if (remarkLower === 'onboarding' || remarkLower.includes('onboarding')) {
+          result.serviceStatus.onboarding++;
+        } else {
+          result.serviceStatus.pending++;
+        }
+      });
     });
 
     console.log('=== FINAL RESULTS ===');

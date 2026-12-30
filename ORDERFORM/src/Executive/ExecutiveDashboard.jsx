@@ -633,11 +633,14 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
     const month = selectedDate.getMonth() + 1;
     const year = selectedDate.getFullYear();
 
-    const [res, assignedTargetRes] = await Promise.all([
+    const [res, assignedTargetRes, allExecOrdersRes] = await Promise.all([
       axios.get(`/api/executive/${executiveName}`, {
         params: { month, year }
       }),
-      axios.get(`/api/targets/${encodeURIComponent((executiveName || '').trim())}/${year}/${month}`).catch(() => ({ data: null }))
+      axios.get(`/api/targets/${encodeURIComponent((executiveName || '').trim())}/${year}/${month}`).catch(() => ({ data: null })),
+      axios.get('/api/orders', {
+        params: { executive: (executiveName || '').trim() }
+      }).catch(() => ({ data: null }))
     ]);
     const orders = res.data;
 
@@ -651,17 +654,10 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
     orders.forEach(order => {
       if (!assignedTargetAmount && order.target) executiveTarget = parseFloat(order.target) || 100;
       
-      const clientType = (order.clientType || '').toString().toLowerCase().trim();
-      
       let rowTotalSum = 0;
       order.rows?.forEach(row => {
         const rowTotal = parseFloat(row.total || 0);
         rowTotalSum += rowTotal;
-        
-        const deliveryDate = row.deliveryDate ? parseISO(row.deliveryDate) : null;
-        const isExpired = deliveryDate && isBefore(deliveryDate, new Date());
-        if (row.isCompleted || isExpired) completed++;
-        else pending++;
       });
       const orderTotal = (order.discountedTotal !== undefined && order.discountedTotal !== null && order.discountedTotal !== '')
         ? parseFloat(order.discountedTotal)
@@ -670,6 +666,22 @@ const fetchExecutiveData = useCallback(async (executiveName) => {
       // Count all client types (Walk-In, New, Retail, Retail-Renewal, Agent, etc.) for Target Achieved
       totalAchieved += orderTotal;
       retailTotal += orderTotal; // For debugging
+    });
+
+    // Calculate Services Status by deliveryDate for the selected month & year
+    // (supports cross-year orders like Dec 2026 order with Jan 2027 deliveryDate)
+    const serviceOrders = Array.isArray(allExecOrdersRes?.data) ? allExecOrdersRes.data : orders;
+    serviceOrders.forEach(order => {
+      order.rows?.forEach(row => {
+        const dateStr = row.deliveryDate || order.orderDate;
+        const deliveryDate = dateStr ? new Date(dateStr) : null;
+        if (!deliveryDate || isNaN(deliveryDate.getTime())) return;
+        if (deliveryDate.getFullYear() !== year || (deliveryDate.getMonth() + 1) !== month) return;
+
+        const isExpired = isBefore(deliveryDate, new Date());
+        if (row.isCompleted || isExpired) completed++;
+        else pending++;
+      });
     });
 
     console.log(`📊 Target Achievement - Retail: ${retailTotal}, Total Achieved: ${totalAchieved}`);
